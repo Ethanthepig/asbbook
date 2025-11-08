@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园留言板</title>
+    <style>
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        /* 主要内容区域 */
+        .main-content {
+            padding: 30px;
+        }
+        
+        /* 留言表单 */
+        .message-form {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* 留言列表 */
+        .messages-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .messages-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message-card {
+            background: white;
+            border: 2px solid #f1f3f4;
+            border-radius: 10px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .message-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: #3498db;
+        }
+        
+        .message-time {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .message-content {
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>ASB.book</h1>
+            <p>你的想法,推动进步</p>
+        </div>
+        
+        <!-- 主要内容 -->
+        <div class="main-content">
+            <!-- 留言表单 -->
+            <div class="message-form">
+                <h2>发布新留言</h2>
+                <form id="messageForm">
+                    <div class="form-group">
+                        <label for="userName">昵称（可选）</label>
+                        <input type="text" id="userName" placeholder="默认显示为'匿名用户'">
+                    </div>
+                    <div class="form-group">
+                        <label for="messageContent">留言内容 *</label>
+                        <textarea id="messageContent" placeholder="写下你想说的话..." required></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">发布留言</button>
+                </form>
+            </div>
+            
+            <!-- 留言列表 -->
+            <div class="messages-section">
+                <h2>最新留言</h2>
+                <div id="messagesList" class="messages-list">
+                    <div class="loading">正在加载留言...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入Supabase客户端库 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        // 初始化Supabase客户端
+        // TODO: 替换为你的实际项目URL和anon key
+        const supabaseUrl = 'https://iktauoobrhlphoithael.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrdGF1b29icmhscGhvaXRoYWVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI1MjQ0MTMsImV4cCI6MjA3ODEwMDQxM30.pSB6I7P1QibS43DHX5KmuBej3dpDaM0q8S8PZlwHIpY';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMessages();
+            setupFormSubmit();
+            setupRealtimeSubscription();
+        });
+
+        // 加载留言列表
+        async function loadMessages() {
+            try {
+                const { data: messages, error } = await supabase
+                    .from('messages')
+                    .select('*')
+                    .eq('is_public', true)
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                
+                displayMessages(messages);
+            } catch (error) {
+                console.error('加载留言失败:', error);
+                document.getElementById('messagesList').innerHTML = 
+                    '<div class="loading">加载留言失败，请刷新页面重试</div>';
+            }
+        }
+
+        // 显示留言列表
+        function displayMessages(messages) {
+            const messagesList = document.getElementById('messagesList');
+            
+            if (!messages || messages.length === 0) {
+                messagesList.innerHTML = '<div class="loading">还没有留言，快来发布第一条吧！</div>';
+                return;
+            }
+            
+            messagesList.innerHTML = messages.map(message => `
+                <div class="message-card">
+                    <div class="message-header">
+                        <span class="user-name">${message.user_name || '匿名用户'}</span>
+                        <span class="message-time">${formatTime(message.created_at)}</span>
+                    </div>
+                    <div class="message-content">${message.content}</div>
+                </div>
+            `).join('');
+        }
+
+        // 设置表单提交
+        function setupFormSubmit() {
+            const form = document.getElementById('messageForm');
+            
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const userName = document.getElementById('userName').value;
+                const messageContent = document.getElementById('messageContent').value;
+                
+                if (!messageContent.trim()) {
+                    alert('请输入留言内容');
+                    return;
+                }
+                
+                const submitBtn = form.querySelector('.submit-btn');
+                submitBtn.textContent = '发布中...';
+                submitBtn.disabled = true;
+                
+                try {
+                    const { data, error } = await supabase
+                        .from('messages')
+                        .insert([
+                            {
+                                content: messageContent,
+                                user_name: userName || null
+                            }
+                        ]);
+                    
+                    if (error) throw error;
+                    
+                    // 清空表单
+                    form.reset();
+                    alert('留言发布成功！');
+                    
+                } catch (error) {
+                    console.error('发布留言失败:', error);
+                    alert('发布失败，请重试');
+                } finally {
+                    submitBtn.textContent = '发布留言';
+                    submitBtn.disabled = false;
+                }
+            });
+        }
+
+        // 设置实时订阅（新留言自动显示）
+        function setupRealtimeSubscription() {
+            supabase
+                .channel('messages')
+                .on('postgres_changes', 
+                    { 
+                        event: 'INSERT', 
+                        schema: 'public', 
+                        table: 'messages' 
+                    }, 
+                    (payload) => {
+                        // 当有新留言插入时，重新加载留言列表
+                        loadMessages();
+                    }
+                )
+                .subscribe();
+        }
+
+        // 格式化时间
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins}分钟前`;
+            if (diffHours < 24) return `${diffHours}小时前`;
+            if (diffDays < 7) return `${diffDays}天前`;
+            
+            return date.toLocaleDateString('zh-CN');
+        }
+    </script>
+</body>
+</html>
